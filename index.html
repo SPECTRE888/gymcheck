@@ -66,6 +66,9 @@
   .verdict.r{background:rgba(239,83,80,.14);border:1px solid var(--r)}
   .verdict .big{font-size:26px;font-weight:700}
   .verdict p{margin-top:6px;color:#d6dae3;font-size:14px}
+  .gauge{display:block;margin:12px auto 0;max-width:260px;overflow:visible}
+  .gv{font:700 28px -apple-system,system-ui,sans-serif;fill:var(--txt)}
+  .gl{font:10px -apple-system,system-ui,sans-serif;fill:var(--mut)}
   .verdict .meta{margin-top:10px;font-size:12px;color:var(--mut)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
   .strip{display:flex;gap:2px;align-items:flex-end;height:80px;margin-top:8px}
@@ -304,6 +307,20 @@ function bestOrder(list){
   })([],list);
   return best.map((e,i)=>({e,k:slot(i)}));
 }
+/* Jauge à graduations (idée adaptée du composant « Gauge » de 21st.dev) */
+function drawGauge(pct,peakPct){
+  const CX=100,CY=100,R=84,N=41, pt=(p,r)=>{ const a=Math.PI*(1-p/100); return [CX+r*Math.cos(a), CY-r*Math.sin(a)]; };
+  const zone=p=>p<50?'var(--g)':p<79?'var(--o)':'var(--r)';
+  let t='';
+  for(let i=0;i<N;i++){ const p=i/(N-1)*100, a=pt(p,R-8), b=pt(p,R+8);
+    t+=`<line class="tk" data-p="${p}" x1="${a[0].toFixed(2)}" y1="${a[1].toFixed(2)}" x2="${b[0].toFixed(2)}" y2="${b[1].toFixed(2)}" stroke="var(--line)" stroke-width="2.6" stroke-linecap="round"/>`; }
+  const q=pt(peakPct,R-13), w=pt(peakPct,R+13);
+  t+=`<line x1="${q[0].toFixed(2)}" y1="${q[1].toFixed(2)}" x2="${w[0].toFixed(2)}" y2="${w[1].toFixed(2)}" stroke="#fff" stroke-width="3" stroke-linecap="round"><title>Pic de ta séance</title></line>`;
+  $('gaugeBox').innerHTML=`<svg class="gauge" viewBox="0 0 200 124" role="img" aria-label="Charge de la salle : ${pct} %">${t}<text class="gv" x="100" y="92" text-anchor="middle" id="gv">0%</text><text class="gl" x="100" y="121" text-anchor="middle">charge · trait blanc = pic de ta séance</text></svg>`;
+  const ticks=[...document.querySelectorAll('#gaugeBox .tk')], gv=$('gv');
+  const lit=v=>{ ticks.forEach(k=>k.setAttribute('stroke', +k.dataset.p<=v?zone(+k.dataset.p):'var(--line)')); gv.textContent=Math.round(v)+'%'; };
+  if(!MO||reduce) lit(pct); else { lit(0); try{ MO.animate(0,pct,{duration:.8,delay:.15,ease:'easeOut',onUpdate:lit}); }catch(e){ lit(pct); } }
+}
 function analyse(){
   const list=sels(), ks=range(), dur=ks.length;
   const per=list.map(e=>({e, avg:ks.reduce((a,k)=>a+ld(e,k),0)/dur, pk:Math.max(...ks.map(k=>demand(st.gym,e,st.day,k)))}));
@@ -313,7 +330,10 @@ function analyse(){
            o:["🟠 Ça va se remplir","Un peu d'attente possible sur certains postes."],
            r:["🔴 Saturé","Beaucoup de monde vise les mêmes équipements à ce moment-là."]};
   $('verdict').className='verdict '+l;
-  $('verdict').innerHTML=`<div class="big">${M[l][0]}</div><p>${M[l][1]}</p><div class="meta">${st.gym} · ${DAYFULL[st.day]} ${fmt(st.s)} → ${fmt(st.f)}</div>`;
+  $('verdict').innerHTML=`<div class="big">${M[l][0]}</div><p>${M[l][1]}</p><div id="gaugeBox"></div><div class="meta">${st.gym} · ${DAYFULL[st.day]} ${fmt(st.s)} → ${fmt(st.f)}</div>`;
+
+  const peakSc=Math.max(...ks.map(k=>score(list,k)));
+  drawGauge(Math.min(100,Math.round(sc/1.2*100)), Math.min(100,Math.round(peakSc/1.2*100)));
 
   // Graphique de la journée
   $('strip').innerHTML=''; $('axis').innerHTML='';
