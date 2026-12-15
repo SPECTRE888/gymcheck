@@ -2,227 +2,362 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gymcheck – prototype</title>
-<meta name="claude:search" content="Prototype mobile d'une app qui prédit si une salle de sport sera bondée. On choisit une salle, les muscles et le matériel (poids libres ou câbles), un créneau horaire, et l'app affiche un verdict vert, orange ou rouge avec un graphique d'affluence heure par heure. Thème sombre, style app mobile. Les données des autres utilisateurs sont simulées.">
-
+<meta name="claude:search" content="Prototype mobile d'une app qui prédit si une salle de sport sera bondée. On choisit une salle, le jour, des équipements précis (rack à squat, banc plat, presse, tractions, poulies...) et un créneau, et l'app affiche un verdict vert, orange ou rouge, l'attente estimée par machine, l'ordre conseillé des exercices et le meilleur créneau. Thème sombre, style app mobile. Les données des autres utilisateurs sont simulées.">
 <style>
-  :root{--bg:#0f1115;--card:#1a1d24;--line:#2a2e38;--txt:#f2f4f8;--mut:#8b93a3;--acc:#5b8cff;--g:#2ecc71;--o:#f5a623;--r:#e74c3c}
-  *{box-sizing:border-box;margin:0}
-  body{background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;display:flex;justify-content:center}
-  .app{width:100%;max-width:440px;min-height:100vh;padding:20px 18px 40px}
-  h1{font-size:22px;letter-spacing:-.3px}
-  h1 span{color:var(--acc)}
-  .sub{color:var(--mut);font-size:13px;margin:2px 0 18px}
-  .step{margin-bottom:22px}
-  .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-bottom:8px}
-  select{width:100%;padding:13px;border-radius:12px;background:var(--card);color:var(--txt);border:1px solid var(--line);font-size:16px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{padding:10px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:15px;cursor:pointer;user-select:none}
-  .chip.on{background:var(--acc);border-color:var(--acc);font-weight:600}
-  .time{display:flex;gap:10px;align-items:center}
-  .time select{flex:1}
-  .btn{width:100%;padding:15px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:17px;font-weight:600;cursor:pointer}
-  .btn.sec{background:var(--card);border:1px solid var(--line);color:var(--txt);margin-top:10px}
-  .btn:disabled{opacity:.4}
-  .verdict{border-radius:18px;padding:20px;margin-bottom:16px}
-  .verdict.g{background:rgba(46,204,113,.15);border:1px solid var(--g)}
-  .verdict.o{background:rgba(245,166,35,.15);border:1px solid var(--o)}
-  .verdict.r{background:rgba(231,76,60,.15);border:1px solid var(--r)}
-  .verdict .big{font-size:24px;font-weight:700}
+  :root{--bg:#0d0f14;--card:#171a21;--card2:#1e222b;--line:#2a2f3a;--txt:#f2f4f8;--mut:#8b93a3;--acc:#5b8cff;--acc2:#7c5cff;--g:#2ecc71;--o:#f5a623;--r:#ef5350}
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:460px;min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 16px 120px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:24px;letter-spacing:-.5px}
+  h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+  select{width:100%;padding:12px 12px;border-radius:12px;background:var(--card);color:var(--txt);border:1px solid var(--line);font-size:16px;appearance:none;-webkit-appearance:none}
+  .gymsel{position:relative}
+  .gymsel:after{content:"▾";position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+
+  .now{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0 22px}
+  .now .pulse{width:12px;height:12px;border-radius:50%;flex:none}
+  .now b{font-size:15px}
+  .now small{display:block;color:var(--mut);font-size:12px}
+
+  section{margin-bottom:24px}
+  .lbl{display:flex;align-items:center;gap:8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-bottom:10px}
+  .lbl i{font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:0}
+
+  .presets,.days,.quick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .presets::-webkit-scrollbar,.days::-webkit-scrollbar,.tabs::-webkit-scrollbar,.quick::-webkit-scrollbar{display:none}
+  .pill{flex:none;padding:9px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:14px;cursor:pointer;user-select:none;transition:.15s}
+  .pill:active{transform:scale(.96)}
+  .pill.on{background:var(--acc);border-color:var(--acc);font-weight:600}
+  .days .pill{flex:1;text-align:center;padding:10px 0}
+  .days .pill.today{box-shadow:inset 0 0 0 1px var(--acc)}
+
+  .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px 0 10px}
+  .tab{flex:none;padding:9px 12px;border-radius:12px;background:transparent;border:1px solid var(--line);color:var(--mut);font-size:14px;cursor:pointer;position:relative}
+  .tab.on{background:var(--card2);color:var(--txt);border-color:var(--acc)}
+  .tab .n{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;text-align:center;margin-left:6px;padding:0 5px}
+
+  .eqlist{display:grid;gap:8px}
+  .eq{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer;transition:.15s}
+  .eq:active{transform:scale(.99)}
+  .eq.on{border-color:var(--acc);background:rgba(91,140,255,.12)}
+  .chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+  .eq.on .chk{background:var(--acc);border-color:var(--acc)}
+  .eq .nm{flex:1}
+  .eq .nm small{display:block;color:var(--mut);font-size:12px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+
+  .time{display:flex;gap:10px;align-items:center;margin-top:10px}
+  .time .gymsel{flex:1}
+  .time span{color:var(--mut)}
+  .dur{font-size:12px;color:var(--mut);margin-top:8px}
+
+  .bar-cta{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);pointer-events:none}
+  .btn{width:100%;max-width:428px;padding:16px;border-radius:16px;border:0;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;font-size:17px;font-weight:600;cursor:pointer;pointer-events:auto;box-shadow:0 8px 24px rgba(91,140,255,.35)}
+  .btn:disabled{background:var(--card2);color:var(--mut);box-shadow:none}
+  .btn.sec{background:var(--card);border:1px solid var(--line);color:var(--txt);margin-top:10px;box-shadow:none;display:block}
+
+  .verdict{border-radius:20px;padding:20px;margin:6px 0 16px}
+  .verdict.g{background:rgba(46,204,113,.14);border:1px solid var(--g)}
+  .verdict.o{background:rgba(245,166,35,.14);border:1px solid var(--o)}
+  .verdict.r{background:rgba(239,83,80,.14);border:1px solid var(--r)}
+  .verdict .big{font-size:26px;font-weight:700}
   .verdict p{margin-top:6px;color:#d6dae3;font-size:14px}
+  .verdict .meta{margin-top:10px;font-size:12px;color:var(--mut)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
-  .strip{display:flex;gap:3px;align-items:flex-end;height:70px;margin-top:6px}
-  .bar{flex:1;border-radius:4px 4px 0 0;min-height:6px;position:relative}
-  .bar.sel{outline:2px solid #fff;outline-offset:1px}
-  .axis{display:flex;gap:3px;margin-top:4px}
-  .axis span{flex:1;text-align:center;font-size:10px;color:var(--mut)}
-  .row{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .strip{display:flex;gap:2px;align-items:flex-end;height:80px;margin-top:8px}
+  .sb{flex:1;border-radius:3px 3px 0 0;min-height:5px;opacity:.45}
+  .sb.sel{opacity:1}
+  .axis{display:flex;gap:2px;margin-top:4px}
+  .axis span{flex:1;font-size:10px;color:var(--mut);text-align:center;overflow:visible;white-space:nowrap}
+  .row{padding:11px 0;border-top:1px solid var(--line)}
   .row:first-of-type{border-top:0}
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+  .row .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .row .top span:first-child{display:flex;align-items:center;gap:9px}
+  .row .st{font-size:13px;color:var(--mut)}
+  .row .alt{font-size:13px;margin-top:5px;color:#d6dae3}
+  .order{display:grid;gap:7px}
+  .order div{display:flex;gap:10px;align-items:center;font-size:14px}
+  .order b{width:60px;color:var(--acc);font-weight:600;flex:none}
   .tip{font-size:14px}
   .tip b{color:var(--acc)}
-  .note{font-size:11px;color:var(--mut);text-align:center;margin-top:20px}
+  .link{background:none;border:0;color:var(--acc);font-size:14px;font-weight:600;cursor:pointer;padding:6px 0 0;display:block}
   .hidden{display:none}
+  .note{font-size:11px;color:var(--mut);text-align:center;margin-top:24px;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="app">
-  <h1>Gym<span>check</span></h1>
-  <div class="sub">Sais si ta salle sera calme avant d'y aller.</div>
+  <header>
+    <h1>Gym<span>check</span></h1>
+    <span class="tag">prototype</span>
+  </header>
 
   <div id="form">
-    <div class="step">
-      <div class="lbl">1 · Ma salle</div>
-      <select id="gym">
-        <option>Salle Démo – Centre-ville</option>
-        <option>Salle Démo – Gare</option>
-      </select>
-    </div>
+    <div class="gymsel"><select id="gym"></select></div>
+    <div class="now" id="now"></div>
 
-    <div class="step">
-      <div class="lbl">2 · Ce que je veux faire</div>
-      <div class="chips" id="muscles"></div>
-    </div>
-
-    <div class="step">
-      <div class="lbl">3 · Avec quoi</div>
-      <div class="chips" id="equip"></div>
-    </div>
-
-    <div class="step">
-      <div class="lbl">4 · Créneau</div>
+    <section>
+      <div class="lbl"><i>1</i>Quand ?</div>
+      <div class="days" id="days"></div>
       <div class="time">
-        <select id="start"></select><span>→</span><select id="end"></select>
+        <div class="gymsel"><select id="start"></select></div><span>→</span><div class="gymsel"><select id="end"></select></div>
       </div>
-    </div>
+      <div class="quick" id="quick" style="margin-top:10px"></div>
+      <div class="dur" id="dur"></div>
+    </section>
 
-    <button class="btn" id="go" disabled>Voir si c'est ok</button>
+    <section>
+      <div class="lbl"><i>2</i>Ma séance</div>
+      <div class="presets" id="presets"></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="eqlist" id="eqlist"></div>
+    </section>
+
+    <div class="note">Prototype : les données des autres utilisateurs sont simulées.<br>Ça a du sens pour toi ? Dis-le à la personne qui t'a envoyé ce lien 🙂</div>
+
+    <div class="bar-cta"><button class="btn" id="go" disabled>Choisis au moins un équipement</button></div>
   </div>
 
   <div id="result" class="hidden">
     <div id="verdict"></div>
 
     <div class="card">
-      <div class="lbl">Affluence prévue sur ta séance (aujourd'hui)</div>
+      <div class="lbl" style="margin-bottom:0">Affluence de la journée</div>
       <div class="strip" id="strip"></div>
       <div class="axis" id="axis"></div>
     </div>
 
     <div class="card" id="detail"></div>
+    <div class="card" id="orderCard"></div>
     <div class="card tip" id="tip"></div>
 
-    <button class="btn" id="commit">Je m'engage sur ce créneau</button>
-    <button class="btn sec" id="back">Modifier</button>
+    <button class="btn" id="commit" style="position:static;margin-top:6px;display:block;max-width:none">Je m'engage sur ce créneau</button>
+    <button class="btn sec" id="back" style="max-width:none">← Modifier ma séance</button>
+    <div class="note">Les données des autres utilisateurs sont simulées.</div>
   </div>
-
-  <div class="note">Prototype : les données des autres utilisateurs sont simulées.<br>Ça a du sens pour toi ? Dis-le à la personne qui t'a envoyé ce lien 🙂</div>
 </div>
 
 <script>
-const MUSCLES = {jambes:"Jambes", dos:"Dos", pecs:"Pecs", epaules:"Épaules", bras:"Bras"};
-const EQUIP = {libres:"Poids libres", cables:"Câbles / machines"};
-// Nombre de postes dispo par groupe (ex: racks à squat, bancs, poulies...)
-const CAP = {
-  jambes:{libres:3, cables:4}, dos:{libres:3, cables:4}, pecs:{libres:4, cables:3},
-  epaules:{libres:5, cables:3}, bras:{libres:6, cables:4}
+/* ---------- Données ---------- */
+const GROUPS = {jambes:"Jambes", pecs:"Pecs", dos:"Dos", epaules:"Épaules", bras:"Bras", cardio:"Cardio"};
+// n = nom, cap = nb de postes, pop = demande max (personnes) à l'heure de pointe, dur = min par passage, alt = alternatives
+const EQ = [
+  {id:'squat', g:'jambes', n:'Rack à squat', cap:3, pop:4, dur:12, alt:['smith','presse','hack']},
+  {id:'smith', g:'jambes', n:'Smith machine', cap:2, pop:2, dur:10, alt:['squat','presse']},
+  {id:'presse', g:'jambes', n:'Presse à cuisses', cap:3, pop:3, dur:9, alt:['hack','smith']},
+  {id:'hack', g:'jambes', n:'Hack squat', cap:1, pop:1, dur:9, alt:['presse','smith']},
+  {id:'legext', g:'jambes', n:'Leg extension', cap:2, pop:2, dur:6, alt:['presse']},
+  {id:'legcurl', g:'jambes', n:'Leg curl', cap:2, pop:2, dur:6, alt:['legext']},
+  {id:'mollets', g:'jambes', n:'Mollets (machine)', cap:2, pop:1, dur:5, alt:['presse']},
+
+  {id:'banc', g:'pecs', n:'Banc plat (barre)', cap:4, pop:6, dur:10, alt:['incline','pecmach','smith']},
+  {id:'incline', g:'pecs', n:'Banc incliné / haltères', cap:4, pop:4, dur:9, alt:['banc','pecmach']},
+  {id:'pecmach', g:'pecs', n:'Développé machine', cap:2, pop:2, dur:7, alt:['banc','incline']},
+  {id:'poulievis', g:'pecs', n:'Poulie vis-à-vis', cap:1, pop:2, dur:7, alt:['pecdeck','incline']},
+  {id:'pecdeck', g:'pecs', n:'Pec deck', cap:1, pop:1, dur:6, alt:['poulievis']},
+  {id:'dips', g:'pecs', n:'Dips', cap:2, pop:2, dur:6, alt:['pecmach','banc']},
+
+  {id:'tractions', g:'dos', n:'Tractions (barre fixe)', cap:3, pop:3, dur:6, alt:['tirvert']},
+  {id:'tirvert', g:'dos', n:'Tirage vertical', cap:2, pop:2, dur:8, alt:['tractions','poulbasse']},
+  {id:'rowing', g:'dos', n:'Rowing (barre / machine)', cap:3, pop:3, dur:9, alt:['poulbasse','tirvert']},
+  {id:'poulbasse', g:'dos', n:'Poulie basse', cap:2, pop:2, dur:7, alt:['rowing','tirvert']},
+  {id:'deadlift', g:'dos', n:'Soulevé de terre (plateforme)', cap:2, pop:2, dur:11, alt:['rowing','smith']},
+
+  {id:'milit', g:'epaules', n:'Développé militaire (barre)', cap:2, pop:2, dur:9, alt:['epmach','halt']},
+  {id:'epmach', g:'epaules', n:'Développé épaules (machine)', cap:1, pop:1, dur:8, alt:['milit','halt']},
+  {id:'lateral', g:'epaules', n:'Élévations latérales', cap:4, pop:3, dur:6, alt:['halt']},
+  {id:'oiseau', g:'epaules', n:'Oiseau (poulie / machine)', cap:1, pop:1, dur:6, alt:['lateral']},
+
+  {id:'curl', g:'bras', n:'Curl (barre EZ / pupitre)', cap:4, pop:4, dur:7, alt:['halt']},
+  {id:'triceps', g:'bras', n:'Poulie triceps', cap:3, pop:3, dur:7, alt:['dips','halt']},
+  {id:'halt', g:'bras', n:'Zone haltères (libre)', cap:6, pop:6, dur:5, alt:[]},
+
+  {id:'tapis', g:'cardio', n:'Tapis de course', cap:8, pop:7, dur:20, alt:['velo','rameur']},
+  {id:'velo', g:'cardio', n:'Vélo', cap:6, pop:3, dur:20, alt:['tapis','rameur']},
+  {id:'rameur', g:'cardio', n:'Rameur', cap:3, pop:2, dur:15, alt:['velo','tapis']}
+];
+const BYID = Object.fromEntries(EQ.map(e=>[e.id,e]));
+const PRESETS = {
+  "Push": ['banc','incline','milit','lateral','triceps'],
+  "Pull": ['tractions','tirvert','rowing','curl'],
+  "Legs": ['squat','presse','legcurl','mollets'],
+  "Bras": ['curl','triceps','halt'],
+  "Cardio": ['tapis','velo','rameur']
 };
-// Popularité de base de chaque muscle (nb de personnes à l'heure de pointe)
-const POP = {jambes:5, dos:4, pecs:7, epaules:3, bras:6};
-const HOURS = []; for(let h=6; h<=22; h++) HOURS.push(h);
-const PROFILE = h => h<7?.1 : h<9?.55 : h<11?.3 : h<12?.35 : h<14?.65 : h<17?.3 : h<21?1 : .35;
+const GYMS = {"Salle Démo – Centre-ville":1, "Salle Démo – Gare":0.65};
+const DAYS = ["L","M","M","J","V","S","D"], DAYFULL = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+const K = 34; // créneaux de 30 min : 6h00 → 23h00
+const fmt = k => { const t=6+k/2, h=Math.floor(t); return h+'h'+(t%1?'30':''); };
 
-const sel = {muscles:new Set(), equip:new Set()};
+/* ---------- État ---------- */
+const today = (new Date().getDay()+6)%7;
+const st = {gym:Object.keys(GYMS)[0], day:today, s:24, f:27, sel:new Set(), tab:'jambes'};
 let store = [];
-try { store = JSON.parse(localStorage.getItem('gymcheck_mine') || '[]'); } catch(e) {} // mes engagements
+try { store = JSON.parse(localStorage.getItem('gymcheck_mine') || '[]'); } catch(e) {}
+try {
+  const p = JSON.parse(localStorage.getItem('gymcheck_prefs') || 'null');
+  if(p){ if(GYMS[p.gym]) st.gym=p.gym; st.day=p.day??st.day; st.s=p.s??st.s; st.f=p.f??st.f;
+         st.sel=new Set((p.sel||[]).filter(id=>BYID[id])); st.tab=p.tab||st.tab; }
+} catch(e) {}
+const savePrefs=()=>{ try{ localStorage.setItem('gymcheck_prefs', JSON.stringify({gym:st.gym,day:st.day,s:st.s,f:st.f,sel:[...st.sel],tab:st.tab})); }catch(e){} };
 
-// Pseudo-aléatoire stable pour que les données simulées ne bougent pas
+/* ---------- Modèle (données simulées) ---------- */
 function rnd(seed){ const x=Math.sin(seed*9301+49297)*233280; return x-Math.floor(x); }
-function fake(gym, m, e, h){
-  const base = POP[m]*PROFILE(h);
-  const s = [...gym].length*7 + Object.keys(MUSCLES).indexOf(m)*31 + (e==='cables'?17:0) + h*3;
-  const share = e==='libres' ? .6 : .4;
-  return Math.round(base*share*(.7+rnd(s)*.6));
+const gauss=(t,c,w,a)=>a*Math.exp(-Math.pow((t-c)/w,2));
+function prof(t,we){
+  return we ? .1+gauss(t,10.5,1.8,.75)+gauss(t,16,1.8,.5)+gauss(t,12.5,1,.2)
+            : .1+gauss(t,7.5,1,.5)+gauss(t,12.5,1,.55)+gauss(t,18.5,1.5,1);
 }
-function mine(gym,m,e,h){
-  return store.filter(x=>x.gym===gym && x.m===m && x.e===e && h>=x.s && h<x.f).length;
+function demand(gym,e,d,k){
+  const seed=gym.length*7+EQ.indexOf(e)*13+d*5+k;
+  const sim=Math.round(e.pop*GYMS[gym]*prof(6+k/2,d>=5)*(.75+rnd(seed)*.5)*1.15);
+  const mine=store.filter(x=>x.g===gym&&x.e===e.id&&x.d===d&&k>=x.s&&k<x.f).length;
+  return sim+mine;
 }
-function load(gym,m,e,h){ return (fake(gym,m,e,h)+mine(gym,m,e,h))/CAP[m][e]; }
-// Charge d'une heure pour la sélection (on prend le pire des exercices choisis)
-function hourLoad(gym,h){
-  let worst=0;
-  sel.muscles.forEach(m=>sel.equip.forEach(e=>{ worst=Math.max(worst, load(gym,m,e,h)); }));
-  return worst;
-}
-const level = r => r<.6?'g' : r<1?'o' : 'r';
-const color = l => ({g:'var(--g)',o:'var(--o)',r:'var(--r)'}[l]);
+const ld=(e,k)=>demand(st.gym,e,st.day,k)/e.cap;
+const level=r=>r<.6?'g':r<.95?'o':'r';
+const col=l=>({g:'var(--g)',o:'var(--o)',r:'var(--r)'}[l]);
+const sels=()=>[...st.sel].map(id=>BYID[id]);
+const score=(list,k)=>{ const v=list.map(e=>ld(e,k)); return .5*(v.reduce((a,b)=>a+b,0)/v.length)+.5*Math.max(...v); };
+const range=()=>{ const a=[]; for(let k=st.s;k<st.f;k++) a.push(k); return a; };
+const maxLoad=(e)=>Math.max(...range().map(k=>ld(e,k)));
 
-function chips(id, items, set){
-  const box=document.getElementById(id);
-  Object.entries(items).forEach(([k,v])=>{
-    const c=document.createElement('div'); c.className='chip'; c.textContent=v;
-    c.onclick=()=>{ set.has(k)?set.delete(k):set.add(k); c.classList.toggle('on'); check(); };
-    box.appendChild(c);
-  });
+/* ---------- Écran 1 : formulaire ---------- */
+const $=id=>document.getElementById(id);
+const G=$('gym'); Object.keys(GYMS).forEach(g=>G.add(new Option(g,g))); G.value=st.gym;
+G.onchange=()=>{ st.gym=G.value; refresh(); };
+const S=$('start'), E=$('end');
+for(let k=0;k<K;k++) S.add(new Option(fmt(k),k));
+for(let k=1;k<=K;k++) E.add(new Option(fmt(k),k));
+S.onchange=()=>{ st.s=+S.value; if(st.f<=st.s) st.f=Math.min(K,st.s+2); refresh(); };
+E.onchange=()=>{ st.f=+E.value; if(st.f<=st.s) st.s=Math.max(0,st.f-2); refresh(); };
+
+function drawDays(){
+  $('days').innerHTML='';
+  DAYS.forEach((d,i)=>{ const p=document.createElement('div');
+    p.className='pill'+(i===st.day?' on':'')+(i===today?' today':''); p.textContent=d; p.title=DAYFULL[i];
+    p.onclick=()=>{ st.day=i; refresh(); }; $('days').appendChild(p); });
 }
-chips('muscles', MUSCLES, sel.muscles);
-chips('equip', EQUIP, sel.equip);
+function drawQuick(){
+  $('quick').innerHTML='';
+  [["☀️ Matin",2,5],["🍽️ Midi",12,15],["🌆 Après le boulot",24,27],["🌙 Tard",30,33]].forEach(([n,s,f])=>{
+    const p=document.createElement('div'); p.className='pill'+(st.s===s&&st.f===f?' on':''); p.textContent=n;
+    p.onclick=()=>{ st.s=s; st.f=f; refresh(); }; $('quick').appendChild(p); });
+}
+function drawPresets(){
+  $('presets').innerHTML='';
+  Object.entries(PRESETS).forEach(([n,ids])=>{
+    const p=document.createElement('div'); p.className='pill'+(ids.length===st.sel.size&&ids.every(i=>st.sel.has(i))?' on':''); p.textContent=n;
+    p.onclick=()=>{ st.sel=new Set(ids); st.tab=BYID[ids[0]].g; refresh(); }; $('presets').appendChild(p); });
+}
+function drawTabs(){
+  $('tabs').innerHTML='';
+  Object.entries(GROUPS).forEach(([g,n])=>{
+    const c=EQ.filter(e=>e.g===g&&st.sel.has(e.id)).length;
+    const t=document.createElement('div'); t.className='tab'+(g===st.tab?' on':'');
+    t.innerHTML=n+(c?`<span class="n">${c}</span>`:''); t.onclick=()=>{ st.tab=g; refresh(); }; $('tabs').appendChild(t); });
+}
+function drawEq(){
+  $('eqlist').innerHTML='';
+  EQ.filter(e=>e.g===st.tab).forEach(e=>{
+    const on=st.sel.has(e.id), l=level(maxLoad(e));
+    const d=document.createElement('div'); d.className='eq'+(on?' on':'');
+    d.innerHTML=`<div class="chk">${on?'✓':''}</div><div class="nm">${e.n}<small>${e.cap} poste${e.cap>1?'s':''} · ${({g:'libre',o:'ça se remplit',r:'souvent pris'})[l]} sur ton créneau</small></div><div class="dot" style="background:${col(l)}"></div>`;
+    d.onclick=()=>{ on?st.sel.delete(e.id):st.sel.add(e.id); refresh(); };
+    $('eqlist').appendChild(d); });
+}
+function drawNow(){
+  const gym=st.gym, nowD=today, h=new Date().getHours()+new Date().getMinutes()/60;
+  const k=Math.floor((h-6)*2);
+  if(k<0||k>=K){ $('now').innerHTML=`<div class="pulse" style="background:var(--mut)"></div><div><b>Salle fermée en ce moment</b><small>Ouverte de 6h à 23h (démo)</small></div>`; return; }
+  const all=EQ.map(e=>demand(gym,e,nowD,k)/e.cap), avg=all.reduce((a,b)=>a+b,0)/all.length;
+  const l=level(avg*1.4);
+  let pk=0,pkv=-1; for(let j=k;j<K;j++){ const v=EQ.reduce((a,e)=>a+demand(gym,e,nowD,j)/e.cap,0); if(v>pkv){pkv=v;pk=j;} }
+  $('now').innerHTML=`<div class="pulse" style="background:${col(l)};box-shadow:0 0 0 4px ${col(l)}33"></div><div><b>En ce moment : ${({g:'calme',o:'modéré',r:'bondé'})[l]}</b><small>Pic prévu aujourd'hui vers ${fmt(pk)}</small></div>`;
+}
+function refresh(){
+  S.value=st.s; E.value=st.f; G.value=st.gym;
+  const dur=(st.f-st.s)/2; $('dur').textContent=`${DAYFULL[st.day]} · ${fmt(st.s)} → ${fmt(st.f)} (${dur>=1?Math.floor(dur)+'h':''}${dur%1?(dur>=1?'30':'30 min'):''})`;
+  drawDays(); drawQuick(); drawPresets(); drawTabs(); drawEq(); drawNow();
+  const n=st.sel.size; $('go').disabled=!n; $('go').textContent=n?`Voir si c'est ok · ${n} équipement${n>1?'s':''}`:'Choisis au moins un équipement';
+  savePrefs();
+}
 
-const S=document.getElementById('start'), E=document.getElementById('end');
-HOURS.forEach(h=>{ S.add(new Option(h+'h',h)); });
-HOURS.slice(1).concat([23]).forEach(h=>{ E.add(new Option(h+'h',h)); });
-S.value=18; E.value=19;
-S.onchange=()=>{ if(+E.value<=+S.value) E.value=+S.value+1; };
-E.onchange=()=>{ if(+E.value<=+S.value) S.value=+E.value-1; };
-function check(){ document.getElementById('go').disabled = !(sel.muscles.size && sel.equip.size); }
-
+/* ---------- Écran 2 : résultat ---------- */
+function bestOrder(list){
+  const n=list.length, tot=st.f-st.s; if(n<2||n>7) return null;
+  const slot=i=>st.s+Math.min(tot-1,Math.floor(i*tot/n));
+  let best=null,bs=Infinity;
+  (function perm(a,rest){
+    if(!rest.length){ const sc=a.reduce((t,e,i)=>t+ld(e,slot(i)),0); if(sc<bs){bs=sc;best=a.slice();} return; }
+    rest.forEach((e,i)=>perm(a.concat(e),rest.slice(0,i).concat(rest.slice(i+1))));
+  })([],list);
+  return best.map((e,i)=>({e,k:slot(i)}));
+}
 function analyse(){
-  const gym=document.getElementById('gym').value, s=+S.value, f=+E.value;
-  const dur=f-s;
-  const slot = h=>hourLoad(gym,h);
-  const hrs=[]; for(let h=s;h<f;h++) hrs.push(h);
-  const avg = hrs.reduce((a,h)=>a+slot(h),0)/hrs.length;
-  const peak = Math.max(...hrs.map(slot));
-  const l = level(Math.max(avg, peak*.9));
+  const list=sels(), ks=range(), dur=ks.length;
+  const per=list.map(e=>({e, avg:ks.reduce((a,k)=>a+ld(e,k),0)/dur, pk:Math.max(...ks.map(k=>demand(st.gym,e,st.day,k)))}));
+  const sc=.5*(per.reduce((a,p)=>a+p.avg,0)/per.length)+.5*Math.max(...per.map(p=>p.avg));
+  const l=level(sc);
+  const M={g:["🟢 Tranquille","Tu devrais avoir ce qu'il te faut sans attendre."],
+           o:["🟠 Ça va se remplir","Un peu d'attente possible sur certains postes."],
+           r:["🔴 Saturé","Beaucoup de monde vise les mêmes équipements à ce moment-là."]};
+  $('verdict').className='verdict '+l;
+  $('verdict').innerHTML=`<div class="big">${M[l][0]}</div><p>${M[l][1]}</p><div class="meta">${st.gym} · ${DAYFULL[st.day]} ${fmt(st.s)} → ${fmt(st.f)}</div>`;
 
-  const msgs = {
-    g:["🟢 Tranquille","Tu devrais avoir ce qu'il te faut sans attendre."],
-    o:["🟠 Ça va se remplir","Il y aura sûrement un peu d'attente sur certains postes."],
-    r:["🔴 Saturé","Beaucoup de monde vise les mêmes équipements à ce moment-là."]
-  };
-  const v=document.getElementById('verdict');
-  v.className='verdict '+l;
-  v.innerHTML=`<div class="big">${msgs[l][0]}</div><p>${msgs[l][1]}</p>`;
-
-  // Bandeau horaire
-  const strip=document.getElementById('strip'), axis=document.getElementById('axis');
-  strip.innerHTML=''; axis.innerHTML='';
-  HOURS.forEach(h=>{
-    const r=slot(h), b=document.createElement('div');
-    b.className='bar'+(h>=s&&h<f?' sel':'');
-    b.style.height=Math.min(100,Math.max(8,r*70))+'%';
-    b.style.background=color(level(r));
-    strip.appendChild(b);
-    const a=document.createElement('span'); a.textContent=h%2===0?h:''; axis.appendChild(a);
-  });
+  // Graphique de la journée
+  $('strip').innerHTML=''; $('axis').innerHTML='';
+  for(let k=0;k<K;k++){
+    const s=score(list,k), b=document.createElement('div');
+    b.className='sb'+(k>=st.s&&k<st.f?' sel':''); b.style.height=Math.min(100,Math.max(7,s*70))+'%'; b.style.background=col(level(s));
+    $('strip').appendChild(b);
+    const a=document.createElement('span'); a.textContent=k%4===0?(6+k/2):''; $('axis').appendChild(a);
+  }
 
   // Détail par équipement
-  const d=document.getElementById('detail'); d.innerHTML='<div class="lbl">Détail par exercice</div>';
-  sel.muscles.forEach(m=>sel.equip.forEach(e=>{
-    const r=Math.max(...hrs.map(h=>load(gym,m,e,h)));
-    const n=Math.max(...hrs.map(h=>fake(gym,m,e,h)+mine(gym,m,e,h)));
-    d.innerHTML+=`<div class="row"><span><i class="dot" style="background:${color(level(r))}"></i>${MUSCLES[m]} · ${EQUIP[e]}</span><span>${n} pers. / ${CAP[m][e]} postes</span></div>`;
-  }));
+  const d=$('detail'); d.innerHTML='<div class="lbl">Équipement par équipement</div>';
+  per.forEach(({e,avg,pk})=>{
+    const lv=level(Math.max(avg,pk/e.cap*.85));
+    let msg; const over=pk-e.cap;
+    if(lv==='g') msg='Libre'; else if(over<=0) msg='Quelques personnes, ça tourne';
+    else msg=`≈ ${Math.max(5,Math.ceil(over/e.cap*e.dur/5)*5)} min d'attente`;
+    let alt='';
+    if(lv!=='g'){
+      const c=e.alt.map(id=>BYID[id]).filter(a=>!st.sel.has(a.id)).map(a=>({a,m:maxLoad(a)})).sort((x,y)=>x.m-y.m)[0];
+      if(c&&c.m<maxLoad(e)*.8&&level(c.m)!=='r') alt=`<div class="alt">💡 Si c'est pris : <b>${c.a.n}</b> (${({g:'libre',o:'moins chargé'})[level(c.m)]})</div>`;
+    }
+    d.innerHTML+=`<div class="row"><div class="top"><span><i class="dot" style="background:${col(lv)}"></i>${e.n}</span><span class="st">${pk} pers. / ${e.cap} poste${e.cap>1?'s':''}</span></div><div class="st" style="margin-top:3px">${msg}</div>${alt}</div>`;
+  });
 
-  // Meilleur créneau de même durée
-  let best=s, bestAvg=avg;
-  for(let st=6; st+dur<=23; st++){
-    let a=0; for(let h=st;h<st+dur;h++) a+=slot(h); a/=dur;
-    if(a<bestAvg-.05){ bestAvg=a; best=st; }
-  }
-  const t=document.getElementById('tip');
-  t.innerHTML = best===s
-    ? "✅ C'est déjà le meilleur créneau de la journée pour cette séance."
-    : `💡 Meilleur créneau pour la même séance : <b>${best}h → ${best+dur}h</b> (${level(bestAvg)==='g'?'tranquille':level(bestAvg)==='o'?'moins chargé':'un peu moins chargé'}).`;
+  // Ordre conseillé
+  const o=bestOrder(list), oc=$('orderCard');
+  if(o){ oc.innerHTML='<div class="lbl">Ordre conseillé pour éviter la queue</div><div class="order">'+o.map(x=>`<div><b>${fmt(x.k)}</b><span>${x.e.n}</span></div>`).join('')+'</div>'; oc.classList.remove('hidden'); }
+  else oc.classList.add('hidden');
 
-  document.getElementById('form').classList.add('hidden');
-  document.getElementById('result').classList.remove('hidden');
-  window.scrollTo(0,0);
+  // Meilleur créneau
+  let bs=st.s, bv=sc;
+  for(let a=0;a+dur<=K;a++){ let v=0; for(let k=a;k<a+dur;k++) v+=score(list,k); v/=dur; if(v<bv-.05){bv=v;bs=a;} }
+  const t=$('tip');
+  if(bs===st.s) t.innerHTML="✅ C'est déjà le meilleur créneau de la journée pour cette séance.";
+  else { t.innerHTML=`💡 Meilleur créneau pour la même séance : <b>${fmt(bs)} → ${fmt(bs+dur)}</b> (${({g:'tranquille',o:'moins chargé',r:'un peu moins chargé'})[level(bv)]}).<button class="link" id="useBest">Utiliser ce créneau →</button>`;
+    $('useBest').onclick=()=>{ st.s=bs; st.f=bs+dur; refresh(); analyse(); }; }
+
+  $('form').classList.add('hidden'); $('result').classList.remove('hidden'); window.scrollTo(0,0);
 }
-
-document.getElementById('go').onclick=analyse;
-document.getElementById('back').onclick=()=>{
-  document.getElementById('result').classList.add('hidden');
-  document.getElementById('form').classList.remove('hidden');
-};
-document.getElementById('commit').onclick=()=>{
-  const gym=document.getElementById('gym').value;
-  sel.muscles.forEach(m=>sel.equip.forEach(e=>store.push({gym,m,e,s:+S.value,f:+E.value})));
-  try { localStorage.setItem('gymcheck_mine', JSON.stringify(store)); } catch(e) {}
+$('go').onclick=analyse;
+$('back').onclick=()=>{ $('result').classList.add('hidden'); $('form').classList.remove('hidden'); refresh(); };
+$('commit').onclick=()=>{
+  sels().forEach(e=>store.push({g:st.gym,e:e.id,d:st.day,s:st.s,f:st.f}));
+  try{ localStorage.setItem('gymcheck_mine', JSON.stringify(store)); }catch(e){}
   analyse();
-  const b=document.getElementById('commit'); b.textContent='✓ Engagement enregistré (tu comptes dans l\'affluence)';
+  const b=$('commit'); b.textContent="✓ Enregistré : tu comptes dans l'affluence";
   setTimeout(()=>b.textContent="Je m'engage sur ce créneau",2500);
 };
+refresh();
 </script>
 </body>
 </html>
