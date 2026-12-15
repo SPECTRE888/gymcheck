@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gymcheck – prototype</title>
+<meta name="claude:search" content="Prototype mobile d'une app qui prédit si une salle de sport sera bondée. On choisit une salle, les muscles et le matériel (poids libres ou câbles), un créneau horaire, et l'app affiche un verdict vert, orange ou rouge avec un graphique d'affluence heure par heure. Thème sombre, style app mobile. Les données des autres utilisateurs sont simulées.">
+
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--line:#2a2e38;--txt:#f2f4f8;--mut:#8b93a3;--acc:#5b8cff;--g:#2ecc71;--o:#f5a623;--r:#e74c3c}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;display:flex;justify-content:center}
+  .app{width:100%;max-width:440px;min-height:100vh;padding:20px 18px 40px}
+  h1{font-size:22px;letter-spacing:-.3px}
+  h1 span{color:var(--acc)}
+  .sub{color:var(--mut);font-size:13px;margin:2px 0 18px}
+  .step{margin-bottom:22px}
+  .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-bottom:8px}
+  select{width:100%;padding:13px;border-radius:12px;background:var(--card);color:var(--txt);border:1px solid var(--line);font-size:16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:10px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:15px;cursor:pointer;user-select:none}
+  .chip.on{background:var(--acc);border-color:var(--acc);font-weight:600}
+  .time{display:flex;gap:10px;align-items:center}
+  .time select{flex:1}
+  .btn{width:100%;padding:15px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+  .btn.sec{background:var(--card);border:1px solid var(--line);color:var(--txt);margin-top:10px}
+  .btn:disabled{opacity:.4}
+  .verdict{border-radius:18px;padding:20px;margin-bottom:16px}
+  .verdict.g{background:rgba(46,204,113,.15);border:1px solid var(--g)}
+  .verdict.o{background:rgba(245,166,35,.15);border:1px solid var(--o)}
+  .verdict.r{background:rgba(231,76,60,.15);border:1px solid var(--r)}
+  .verdict .big{font-size:24px;font-weight:700}
+  .verdict p{margin-top:6px;color:#d6dae3;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+  .strip{display:flex;gap:3px;align-items:flex-end;height:70px;margin-top:6px}
+  .bar{flex:1;border-radius:4px 4px 0 0;min-height:6px;position:relative}
+  .bar.sel{outline:2px solid #fff;outline-offset:1px}
+  .axis{display:flex;gap:3px;margin-top:4px}
+  .axis span{flex:1;text-align:center;font-size:10px;color:var(--mut)}
+  .row{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .row:first-of-type{border-top:0}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+  .tip{font-size:14px}
+  .tip b{color:var(--acc)}
+  .note{font-size:11px;color:var(--mut);text-align:center;margin-top:20px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Gym<span>check</span></h1>
+  <div class="sub">Sais si ta salle sera calme avant d'y aller.</div>
+
+  <div id="form">
+    <div class="step">
+      <div class="lbl">1 · Ma salle</div>
+      <select id="gym">
+        <option>Salle Démo – Centre-ville</option>
+        <option>Salle Démo – Gare</option>
+      </select>
+    </div>
+
+    <div class="step">
+      <div class="lbl">2 · Ce que je veux faire</div>
+      <div class="chips" id="muscles"></div>
+    </div>
+
+    <div class="step">
+      <div class="lbl">3 · Avec quoi</div>
+      <div class="chips" id="equip"></div>
+    </div>
+
+    <div class="step">
+      <div class="lbl">4 · Créneau</div>
+      <div class="time">
+        <select id="start"></select><span>→</span><select id="end"></select>
+      </div>
+    </div>
+
+    <button class="btn" id="go" disabled>Voir si c'est ok</button>
+  </div>
+
+  <div id="result" class="hidden">
+    <div id="verdict"></div>
+
+    <div class="card">
+      <div class="lbl">Affluence prévue sur ta séance (aujourd'hui)</div>
+      <div class="strip" id="strip"></div>
+      <div class="axis" id="axis"></div>
+    </div>
+
+    <div class="card" id="detail"></div>
+    <div class="card tip" id="tip"></div>
+
+    <button class="btn" id="commit">Je m'engage sur ce créneau</button>
+    <button class="btn sec" id="back">Modifier</button>
+  </div>
+
+  <div class="note">Prototype : les données des autres utilisateurs sont simulées.<br>Ça a du sens pour toi ? Dis-le à la personne qui t'a envoyé ce lien 🙂</div>
+</div>
+
+<script>
+const MUSCLES = {jambes:"Jambes", dos:"Dos", pecs:"Pecs", epaules:"Épaules", bras:"Bras"};
+const EQUIP = {libres:"Poids libres", cables:"Câbles / machines"};
+// Nombre de postes dispo par groupe (ex: racks à squat, bancs, poulies...)
+const CAP = {
+  jambes:{libres:3, cables:4}, dos:{libres:3, cables:4}, pecs:{libres:4, cables:3},
+  epaules:{libres:5, cables:3}, bras:{libres:6, cables:4}
+};
+// Popularité de base de chaque muscle (nb de personnes à l'heure de pointe)
+const POP = {jambes:5, dos:4, pecs:7, epaules:3, bras:6};
+const HOURS = []; for(let h=6; h<=22; h++) HOURS.push(h);
+const PROFILE = h => h<7?.1 : h<9?.55 : h<11?.3 : h<12?.35 : h<14?.65 : h<17?.3 : h<21?1 : .35;
+
+const sel = {muscles:new Set(), equip:new Set()};
+let store = [];
+try { store = JSON.parse(localStorage.getItem('gymcheck_mine') || '[]'); } catch(e) {} // mes engagements
+
+// Pseudo-aléatoire stable pour que les données simulées ne bougent pas
+function rnd(seed){ const x=Math.sin(seed*9301+49297)*233280; return x-Math.floor(x); }
+function fake(gym, m, e, h){
+  const base = POP[m]*PROFILE(h);
+  const s = [...gym].length*7 + Object.keys(MUSCLES).indexOf(m)*31 + (e==='cables'?17:0) + h*3;
+  const share = e==='libres' ? .6 : .4;
+  return Math.round(base*share*(.7+rnd(s)*.6));
+}
+function mine(gym,m,e,h){
+  return store.filter(x=>x.gym===gym && x.m===m && x.e===e && h>=x.s && h<x.f).length;
+}
+function load(gym,m,e,h){ return (fake(gym,m,e,h)+mine(gym,m,e,h))/CAP[m][e]; }
+// Charge d'une heure pour la sélection (on prend le pire des exercices choisis)
+function hourLoad(gym,h){
+  let worst=0;
+  sel.muscles.forEach(m=>sel.equip.forEach(e=>{ worst=Math.max(worst, load(gym,m,e,h)); }));
+  return worst;
+}
+const level = r => r<.6?'g' : r<1?'o' : 'r';
+const color = l => ({g:'var(--g)',o:'var(--o)',r:'var(--r)'}[l]);
+
+function chips(id, items, set){
+  const box=document.getElementById(id);
+  Object.entries(items).forEach(([k,v])=>{
+    const c=document.createElement('div'); c.className='chip'; c.textContent=v;
+    c.onclick=()=>{ set.has(k)?set.delete(k):set.add(k); c.classList.toggle('on'); check(); };
+    box.appendChild(c);
+  });
+}
+chips('muscles', MUSCLES, sel.muscles);
+chips('equip', EQUIP, sel.equip);
+
+const S=document.getElementById('start'), E=document.getElementById('end');
+HOURS.forEach(h=>{ S.add(new Option(h+'h',h)); });
+HOURS.slice(1).concat([23]).forEach(h=>{ E.add(new Option(h+'h',h)); });
+S.value=18; E.value=19;
+S.onchange=()=>{ if(+E.value<=+S.value) E.value=+S.value+1; };
+E.onchange=()=>{ if(+E.value<=+S.value) S.value=+E.value-1; };
+function check(){ document.getElementById('go').disabled = !(sel.muscles.size && sel.equip.size); }
+
+function analyse(){
+  const gym=document.getElementById('gym').value, s=+S.value, f=+E.value;
+  const dur=f-s;
+  const slot = h=>hourLoad(gym,h);
+  const hrs=[]; for(let h=s;h<f;h++) hrs.push(h);
+  const avg = hrs.reduce((a,h)=>a+slot(h),0)/hrs.length;
+  const peak = Math.max(...hrs.map(slot));
+  const l = level(Math.max(avg, peak*.9));
+
+  const msgs = {
+    g:["🟢 Tranquille","Tu devrais avoir ce qu'il te faut sans attendre."],
+    o:["🟠 Ça va se remplir","Il y aura sûrement un peu d'attente sur certains postes."],
+    r:["🔴 Saturé","Beaucoup de monde vise les mêmes équipements à ce moment-là."]
+  };
+  const v=document.getElementById('verdict');
+  v.className='verdict '+l;
+  v.innerHTML=`<div class="big">${msgs[l][0]}</div><p>${msgs[l][1]}</p>`;
+
+  // Bandeau horaire
+  const strip=document.getElementById('strip'), axis=document.getElementById('axis');
+  strip.innerHTML=''; axis.innerHTML='';
+  HOURS.forEach(h=>{
+    const r=slot(h), b=document.createElement('div');
+    b.className='bar'+(h>=s&&h<f?' sel':'');
+    b.style.height=Math.min(100,Math.max(8,r*70))+'%';
+    b.style.background=color(level(r));
+    strip.appendChild(b);
+    const a=document.createElement('span'); a.textContent=h%2===0?h:''; axis.appendChild(a);
+  });
+
+  // Détail par équipement
+  const d=document.getElementById('detail'); d.innerHTML='<div class="lbl">Détail par exercice</div>';
+  sel.muscles.forEach(m=>sel.equip.forEach(e=>{
+    const r=Math.max(...hrs.map(h=>load(gym,m,e,h)));
+    const n=Math.max(...hrs.map(h=>fake(gym,m,e,h)+mine(gym,m,e,h)));
+    d.innerHTML+=`<div class="row"><span><i class="dot" style="background:${color(level(r))}"></i>${MUSCLES[m]} · ${EQUIP[e]}</span><span>${n} pers. / ${CAP[m][e]} postes</span></div>`;
+  }));
+
+  // Meilleur créneau de même durée
+  let best=s, bestAvg=avg;
+  for(let st=6; st+dur<=23; st++){
+    let a=0; for(let h=st;h<st+dur;h++) a+=slot(h); a/=dur;
+    if(a<bestAvg-.05){ bestAvg=a; best=st; }
+  }
+  const t=document.getElementById('tip');
+  t.innerHTML = best===s
+    ? "✅ C'est déjà le meilleur créneau de la journée pour cette séance."
+    : `💡 Meilleur créneau pour la même séance : <b>${best}h → ${best+dur}h</b> (${level(bestAvg)==='g'?'tranquille':level(bestAvg)==='o'?'moins chargé':'un peu moins chargé'}).`;
+
+  document.getElementById('form').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+document.getElementById('go').onclick=analyse;
+document.getElementById('back').onclick=()=>{
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('form').classList.remove('hidden');
+};
+document.getElementById('commit').onclick=()=>{
+  const gym=document.getElementById('gym').value;
+  sel.muscles.forEach(m=>sel.equip.forEach(e=>store.push({gym,m,e,s:+S.value,f:+E.value})));
+  try { localStorage.setItem('gymcheck_mine', JSON.stringify(store)); } catch(e) {}
+  analyse();
+  const b=document.getElementById('commit'); b.textContent='✓ Engagement enregistré (tu comptes dans l\'affluence)';
+  setTimeout(()=>b.textContent="Je m'engage sur ce créneau",2500);
+};
+</script>
+</body>
+</html>
